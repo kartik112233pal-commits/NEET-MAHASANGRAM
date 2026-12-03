@@ -2,7 +2,14 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {getFirestore,collection,addDoc,getDocs,doc,getDoc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 // Replace every PASTE_ value using Firebase Console > Project settings > Your apps > SDK setup.
-const firebaseConfig={apiKey:"PASTE_API_KEY",authDomain:"PASTE_AUTH_DOMAIN",projectId:"arunvskartikneet",storageBucket:"PASTE_STORAGE_BUCKET",messagingSenderId:"PASTE_MESSAGING_SENDER_ID",appId:"PASTE_APP_ID"};
+const firebaseConfig={const firebaseConfig = {
+  apiKey: "AIzaSyDAhf8-D9Iuu290MCDNA2ZsZ-Cr5ZQ4fgo",
+  authDomain: "arunvskartikneet.firebaseapp.com",
+  projectId: "arunvskartikneet",
+  storageBucket: "arunvskartikneet.firebasestorage.app",
+  messagingSenderId: "959137501629",
+  appId: "1:959137501629:web:152e10ac989a279ebbc2d4"
+};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
 let user=null,test=null,questions=[],answers={},idx=0,end=0,tick=null;
 function show(id){["loginView","appView","examView","resultView"].forEach(x=>$(x).classList.toggle("hide",x!==id))}
