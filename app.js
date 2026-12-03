@@ -135,7 +135,7 @@ $("createTestBtn").onclick=async()=>{
       const answerValue=$("reviewList").querySelector(`select[data-answer="${i}"]`).value;
       if(!text)throw Error(`Question ${q.number} has no text.`);
       if(q.options.some(x=>!x))throw Error(`Question ${q.number}: OCR did not confidently separate all four options. This importer needs manual correction before this question can be published.`);
-      return {number:q.number,subject:q.subject,text,options:q.options,answer:Number(answerValue),pageNo:q.pageNo};
+      return {number:q.number,subject:q.subject,text,options:q.options,answer:answerValue===""?null:Number(answerValue),pageNo:q.pageNo};
     });
     if(!title||!Number.isFinite(startAt.getTime())||!durationMinutes)throw Error("Enter a test title, start time and duration.");
     const ref=await addDoc(collection(db,"tests"),{title,startAt,durationMinutes,questionCount:reviewed.length,createdBy:user.uid,createdAt:serverTimestamp()});
@@ -179,8 +179,19 @@ async function submit(auto){
   clearInterval(tick);
   try{const k=await getDoc(doc(db,"answerKeys",test.id)),keys=k.data().answers;let correct=0,attempted=0;
     questions.forEach((q,i)=>{if(answers[i]!==undefined){attempted++;if(answers[i]===keys[i])correct++}});
-    const score=correct*4-(attempted-correct);
-    await setDoc(doc(db,"tests",test.id,"attempts",user.uid),{uid:user.uid,email:user.email,answers,attempted,correct,score,total:questions.length,submittedAt:serverTimestamp(),autoSubmitted:auto});
+    const graceQuestions=keys.filter(answer=>answer===null).length;
+const graceMarks=graceQuestions*4;
+const score=correct*4-(attempted-correct)+graceMarks;
+    await setDoc(doc(db,"tests",testId,"attempts",uid),{
+  answers,
+  score,
+  correct,
+  incorrect,
+  attempted,
+  graceQuestions,
+  graceMarks,
+  submittedAt:serverTimestamp()
+});
     say("resultSummary",`${correct} correct · ${attempted-correct} incorrect · ${questions.length-attempted} unanswered · Score: ${score}`);show("resultView");
   }catch(e){alert("Submission failed: "+err(e))}
 }
