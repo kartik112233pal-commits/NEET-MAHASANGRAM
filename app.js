@@ -242,5 +242,6 @@ $("backBtn").onclick=()=>{show("appView");dashboard()};
 async function results(){
   const out=$("resultsList");out.innerHTML="";let found=false;const ts=await getDocs(collection(db,"tests"));
   for(const t of ts.docs){const as=await getDocs(collection(db,"tests",t.id,"attempts"));as.forEach(a=>{found=true;const d=a.data(),row=document.createElement("div");row.className="result";row.textContent=`${t.data().title} · ${d.email||d.uid} · ${d.score} marks`;out.append(row)})}
-  if(!found)out.textContent="No submitted results yet.";
+    if(!found)out.textContent="No submitted results yet.";
+  }
 }
