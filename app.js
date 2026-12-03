@@ -135,7 +135,6 @@ $("createTestBtn").onclick=async()=>{
       const answerValue=$("reviewList").querySelector(`select[data-answer="${i}"]`).value;
       if(!text)throw Error(`Question ${q.number} has no text.`);
       if(q.options.some(x=>!x))throw Error(`Question ${q.number}: OCR did not confidently separate all four options. This importer needs manual correction before this question can be published.`);
-      if(answerValue==="")throw Error(`Question ${q.number}: select a verified answer or remove this question from the test. N/A cannot be used as a scored answer.`);
       return {number:q.number,subject:q.subject,text,options:q.options,answer:Number(answerValue),pageNo:q.pageNo};
     });
     if(!title||!Number.isFinite(startAt.getTime())||!durationMinutes)throw Error("Enter a test title, start time and duration.");
