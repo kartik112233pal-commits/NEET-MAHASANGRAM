@@ -120,7 +120,7 @@ function renderReview(answerMap){
     const title=document.createElement("b");title.textContent=`Q${q.number} · ${q.subject} · PDF page ${q.pageNo}`;
     const ta=document.createElement("textarea");ta.rows=3;ta.value=q.text;ta.dataset.q=i;
     const ans=document.createElement("select");ans.dataset.answer=i;
-    ["Unverified / N/A","Option 1","Option 2","Option 3","Option 4"].forEach((v,j)=>{const o=document.createElement("option");o.value=j===0?"":String(j-1);o.textContent=v;ans.append(o)});
+    ["Unverified (no grace)","N/A (grace +4)","Option 1","Option 2","Option 3","Option 4"].forEach((v,j)=>{const o=document.createElement("option");o.value=j===0?"":j===1?"NA":String(j-2);o.textContent=v;ans.append(o)});
     if(q.answer!==null)ans.value=String(q.answer);
     const img=document.createElement("img");img.src=q.pageImage;img.className="review-image";img.alt=`Original PDF page ${q.pageNo}`;
     card.append(title,ta,document.createTextNode("Answer key (verify): "),ans,img);list.append(card);
@@ -135,7 +135,7 @@ $("createTestBtn").onclick=async()=>{
       const answerValue=$("reviewList").querySelector(`select[data-answer="${i}"]`).value;
       if(!text)throw Error(`Question ${q.number} has no text.`);
       if(q.options.some(x=>!x))throw Error(`Question ${q.number}: OCR did not confidently separate all four options. This importer needs manual correction before this question can be published.`);
-      return {number:q.number,subject:q.subject,text,options:q.options,answer:answerValue===""?null:Number(answerValue),pageNo:q.pageNo};
+      return {number:q.number,subject:q.subject,text,options:q.options,answer:answerValue===""?null:answerValue==="NA"?"NA":Number(answerValue),pageNo:q.pageNo};
     });
     if(!title||!Number.isFinite(startAt.getTime())||!durationMinutes)throw Error("Enter a test title, start time and duration.");
     const ref=await addDoc(collection(db,"tests"),{title,startAt,durationMinutes,questionCount:reviewed.length,createdBy:user.uid,createdAt:serverTimestamp()});
@@ -177,21 +177,64 @@ function timer(){clearInterval(tick);const run=()=>{const left=Math.max(0,end-Da
 $("submitBtn").onclick=()=>{if(confirm("Submit now? You cannot change answers after submission."))submit(false)};
 async function submit(auto){
   clearInterval(tick);
-  try{const k=await getDoc(doc(db,"answerKeys",test.id)),keys=k.data().answers;let correct=0,attempted=0;
-    questions.forEach((q,i)=>{if(answers[i]!==undefined){attempted++;if(answers[i]===keys[i])correct++}});
-    const graceQuestions=keys.filter(answer=>answer===null).length;
-const graceMarks=graceQuestions*4;
-const score=correct*4-(attempted-correct)+graceMarks;
-    await setDoc(doc(db,"tests",testId,"attempts",uid),{
-  answers,
-  score,
-  correct,
-  incorrect,
-  attempted,
-  graceQuestions,
-  graceMarks,
-  submittedAt:serverTimestamp()
-});
+
+  try {
+    const k = await getDoc(doc(db,"answerKeys",test.id));
+    if(!k.exists()) throw Error("Answer key not found.");
+
+    const keys = k.data().answers;
+    if(!Array.isArray(keys)) throw Error("Invalid answer key.");
+
+    let correct = 0;
+    let incorrect = 0;
+    let attempted = 0;
+    let unanswered = 0;
+    let graceQuestions = 0;
+
+    questions.forEach((q,i)=>{
+      const key = keys[i];
+
+      if(key === "NA"){
+        graceQuestions++;
+      } else if(key === null || key === undefined){
+        // Unverified: excluded from scoring.
+      } else if(answers[i] !== undefined){
+        attempted++;
+        if(answers[i] === key) correct++;
+        else incorrect++;
+      } else {
+        unanswered++;
+      }
+    });
+
+    const graceMarks = graceQuestions * 4;
+    const score = correct * 4 - incorrect + graceMarks;
+
+    await setDoc(
+      doc(db,"tests",test.id,"attempts",user.uid),
+      {
+        answers,
+        score,
+        correct,
+        incorrect,
+        attempted,
+        unanswered,
+        graceQuestions,
+        graceMarks,
+        submittedAt:serverTimestamp()
+      }
+    );
+
+    say("resultSummary",
+      `${correct} correct · ${incorrect} incorrect · ${unanswered} unanswered · ${graceQuestions} N/A questions · ${graceMarks} grace marks · Total: ${score}`
+    );
+
+    show("resultView");
+
+  } catch(e) {
+    alert("Submission failed: "+err(e));
+  }
+}
     say("resultSummary",`${correct} correct · ${attempted-correct} incorrect · ${questions.length-attempted} unanswered · Score: ${score}`);show("resultView");
   }catch(e){alert("Submission failed: "+err(e))}
 }
