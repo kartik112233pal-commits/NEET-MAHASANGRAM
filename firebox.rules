@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function authorisedAdmin() {
+      return request.auth != null &&
+        request.auth.uid in [
+          ec3fKSKPOOXPJ8iZcsobZoDlWRR2,
+          EAeXmBMBUgaEVkAPBsfxYq8kiIR2
+        ];
+    }
+
+    match /tests/{testId} {
+      allow read, write: if authorisedAdmin();
+
+      match /content/{contentId} {
+        allow read, write: if authorisedAdmin();
+      }
+
+      match /attempts/{uid} {
+        allow read: if authorisedAdmin();
+        allow create, update: if authorisedAdmin()
+          && request.auth.uid == uid;
+        allow delete: if authorisedAdmin();
+      }
+    }
+
+    match /answerKeys/{testId} {
+      allow read, write: if authorisedAdmin();
+    }
+  }
+}
