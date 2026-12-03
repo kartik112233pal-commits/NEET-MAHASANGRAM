@@ -5,8 +5,8 @@ service cloud.firestore {
     function authorisedAdmin() {
       return request.auth != null &&
         request.auth.uid in [
-          ec3fKSKPOOXPJ8iZcsobZoDlWRR2,
-          EAeXmBMBUgaEVkAPBsfxYq8kiIR2
+          "ec3fKSKPOOXPJ8iZcsobZoDlWRR2",
+          "EAeXmBMBUgaEVkAPBsfxYq8kiIR2"
         ];
     }
 
