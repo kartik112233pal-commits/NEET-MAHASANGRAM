@@ -2,7 +2,7 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {getFirestore,collection,addDoc,getDocs,doc,getDoc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 // Replace every PASTE_ value using Firebase Console > Project settings > Your apps > SDK setup.
-const firebaseConfig={const firebaseConfig = {
+const firebaseConfig = {
   apiKey: "AIzaSyDAhf8-D9Iuu290MCDNA2ZsZ-Cr5ZQ4fgo",
   authDomain: "arunvskartikneet.firebaseapp.com",
   projectId: "arunvskartikneet",
