@@ -88,37 +88,35 @@ function dataUrlSize(s) {
   return Math.ceil(s.length * 3 / 4);
 }
 
-function canvasJpeg(canvas, maxWidth = 850, quality = 0.42) {
-  const scale = Math.min(1, maxWidth / canvas.width);
 
-  const c = document.createElement("canvas");
+function canvasJpeg(canvas, maxWidth = 1300, quality = 0.68) {
+  let scale = Math.min(1, maxWidth / canvas.width);
+  let result = "";
 
-  c.width = Math.round(canvas.width * scale);
-  c.height = Math.round(canvas.height * scale);
+  for (let attempt = 0; attempt < 12; attempt++) {
+    const c = document.createElement("canvas");
 
-  c.getContext("2d").drawImage(
-    canvas, 0, 0, c.width, c.height
-  );
+    c.width = Math.max(1, Math.round(canvas.width * scale));
+    c.height = Math.max(1, Math.round(canvas.height * scale));
 
-  return c.toDataURL("image/jpeg", quality);
-}
+    const ctx = c.getContext("2d", { alpha: false });
 
-/* LOGIN */
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(canvas, 0, 0, c.width, c.height);
 
-onAuthStateChanged(auth, async u => {
-  user = u;
+    result = c.toDataURL("image/jpeg", quality);
 
-  if (!u) {
-    $("userBox").classList.add("hide");
-    show("loginView");
-  } else {
-    $("userBox").classList.remove("hide");
-    $("userEmail").textContent = u.email;
+    if (dataUrlSize(result) <= 850000) {
+      return result;
+    }
 
-    show("appView");
-    await dashboard();
+    scale *= 0.85;
+    quality = Math.max(0.35, quality - 0.025);
   }
-});
+
+  throw Error("PDF page image is too large. Try a lower-resolution PDF.");
+}
 
 $("loginForm").onsubmit = async e => {
   e.preventDefault();
@@ -241,7 +239,53 @@ $("processFilesBtn").onclick = async () => {
 
     worker = await Tesseract.createWorker("eng");
 
-    for (let pageNo = 2; pageNo <= pdf.numPages; pageNo++) {
+   
+for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
+  say(
+    "importMessage",
+    `Reading full PDF page ${pageNo} of ${pdf.numPages}...`
+  );
+
+  const page = await pdf.getPage(pageNo);
+
+  // Render the complete original page.
+  const viewport = page.getViewport({ scale: 1.6 });
+
+  const canvas = document.createElement("canvas");
+
+  canvas.width = Math.ceil(viewport.width);
+  canvas.height = Math.ceil(viewport.height);
+
+  const context = canvas.getContext("2d", { alpha: false });
+
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, canvas.width, canvas.height);
+
+  await page.render({
+    canvasContext: context,
+    viewport
+  }).promise;
+
+  // Save the full page, including diagrams and graphs.
+  const pageImage = canvasJpeg(canvas);
+
+  // OCR reads the complete page instead of half a page.
+  const ocr = await worker.recognize(canvas);
+
+  const found = parseQuestionsFromPage(
+    ocr.data.text,
+    pageNo,
+    pageImage,
+    answerMap
+  );
+
+  found.forEach(q => importedQuestions.push(q));
+
+  if (found.length) {
+    importedPages[String(pageNo)] = pageImage;
+  }
+}
+
       say(
         "importMessage",
         `Reading page ${pageNo} of ${pdf.numPages}...`
