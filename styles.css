@@ -298,3 +298,27 @@ footer { text-align: center; padding: 25px; }
   #palette { grid-template-columns: repeat(5, 1fr); }
   .timer-box strong { font-size: 19px; }
 }
+
+/* Full original PDF page display */
+
+#questionPageImage,
+.review-image {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  background: #ffffff;
+  border: 1px solid #d8dce5;
+  border-radius: 8px;
+  margin-top: 14px;
+}
+
+#questionPageImage {
+  max-height: 75vh;
+  overflow: auto;
+}
+
+.review-image {
+  max-height: 650px;
+}
