@@ -23,12 +23,6 @@ import {
 
 const firebaseConfig = {
   apiKey: "AIzaSyDAhf8-D9Iuu290MCDNA2ZsZ-Cr5ZQ4fgo",
-  authDomain: "arunvskartikneet.firebaseapp.com",
-  projectId: "arunvskartikneet",
-  storageBucket: "arunvskartikneet.firebasestorage.app",
-  messagingSenderId: "959137501629",
-  appId: "1:959137501629:web:152e10ac989a279ebbc2d4"
-};
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
